@@ -1,0 +1,124 @@
+<div class="alert-banner error" *ngIf="errorMessage()">
+  <span>{{ errorMessage() }}</span>
+  <button type="button" class="secondary-button" (click)="loadInsights()">Retry</button>
+</div>
+
+<div class="panel empty-state" *ngIf="loading()">
+  Loading dataset schema and XGBoost feature importance from backend...
+</div>
+
+<ng-container *ngIf="!loading() && insights() as data">
+  <div class="metrics-grid">
+    <article class="metric-card">
+      <div class="metric-top"><span>Dataset records</span><span class="metric-icon">▤</span></div>
+      <h3>{{ data.dataset.records | number }}</h3>
+      <div class="metric-track"><span style="width:100%"></span></div>
+      <p>{{ data.dataset.sensor }}</p>
+    </article>
+    <article class="metric-card">
+      <div class="metric-top"><span>Raw columns</span><span class="metric-icon">⌘</span></div>
+      <h3>{{ data.dataset.raw_columns }}</h3>
+      <div class="metric-track"><span style="width:92%"></span></div>
+      <p>Original CSV dataset width</p>
+    </article>
+    <article class="metric-card">
+      <div class="metric-top"><span>Model features</span><span class="metric-icon">◎</span></div>
+      <h3>{{ data.dataset.model_features }}</h3>
+      <div class="metric-track"><span style="width:88%"></span></div>
+      <p>75 joint coords + gesture + time</p>
+    </article>
+    <article class="metric-card">
+      <div class="metric-top"><span>Kinect 3D joints</span><span class="metric-icon">✦</span></div>
+      <h3>{{ data.dataset.joints_count }}</h3>
+      <div class="metric-track"><span style="width:85%"></span></div>
+      <p>Tracked across X, Y, Z axes</p>
+    </article>
+  </div>
+
+  <div class="insights-grid">
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Top 15 Features by XGBoost Gain</h2>
+          <p>Live feature importance extracted from the loaded 100-tree booster</p>
+        </div>
+        <span class="subtle-label">GAIN SHARE %</span>
+      </div>
+
+      <div class="bar-list">
+        <div class="bar-item" *ngFor="let feat of data.top_features; let i = index">
+          <div class="bar-meta">
+            <span><strong>{{ i + 1 }}.</strong> {{ feat.name }}</span>
+            <span class="bar-pct">{{ feat.importance_pct }}% <small>({{ feat.region }})</small></span>
+          </div>
+          <div class="metric-track">
+            <span [style.width.%]="(feat.importance_pct / maxFeaturePct()) * 100"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="right-stack">
+      <section class="panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Anatomical Region Importance</h2>
+            <p>Combined gain share per body segment</p>
+          </div>
+          <span class="panel-icon">⌁</span>
+        </div>
+
+        <div class="bar-list">
+          <div class="bar-item" *ngFor="let reg of data.region_breakdown">
+            <div class="bar-meta">
+              <strong>{{ reg.region }}</strong>
+              <span class="bar-pct">{{ reg.importance_pct }}%</span>
+            </div>
+            <div class="metric-track">
+              <span [style.width.%]="(reg.importance_pct / maxRegionPct()) * 100"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Model Architecture & Parameters</h2>
+            <p>Active classifier configuration in Flask runtime</p>
+          </div>
+          <span class="panel-icon">✳</span>
+        </div>
+
+        <div class="spec-grid">
+          <div class="spec-box"><span>Algorithm</span><strong>{{ data.model_details.algorithm }}</strong></div>
+          <div class="spec-box"><span>Trees loaded</span><strong>{{ data.model_details.trees_loaded }}</strong></div>
+          <div class="spec-box"><span>Max tree depth</span><strong>{{ data.model_details.max_depth }}</strong></div>
+          <div class="spec-box"><span>Learning rate</span><strong>{{ data.model_details.learning_rate }}</strong></div>
+          <div class="spec-box"><span>Objective</span><strong>{{ data.model_details.objective }}</strong></div>
+          <div class="spec-box"><span>Test F1 / Accuracy</span><strong>{{ data.metrics.f1_score }}%</strong></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <section class="panel joints-panel">
+    <div class="panel-heading">
+      <div>
+        <h2>All 25 Tracked Kinect v2 Joints</h2>
+        <p>Combined X + Y + Z gain importance across the skeletal hierarchy</p>
+      </div>
+      <span class="subtle-label">GESTURE LABELS 0 – 8</span>
+    </div>
+
+    <div class="joints-grid">
+      <div class="joint-card" *ngFor="let j of data.joints">
+        <div class="joint-top">
+          <strong>{{ j.joint }}</strong>
+          <span>{{ j.importance_pct }}%</span>
+        </div>
+        <small>{{ j.region }}</small>
+      </div>
+    </div>
+  </section>
+</ng-container>

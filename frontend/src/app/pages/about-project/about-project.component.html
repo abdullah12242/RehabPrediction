@@ -1,0 +1,122 @@
+<div class="about-hero panel">
+  <div>
+    <span class="subtle-label">PROJECT OVERVIEW & ARCHITECTURE</span>
+    <h2>RehabAI: Predictive Rehabilitation Movement Classification</h2>
+    <p>
+      RehabAI is an end-to-end rehabilitation posture assessment system combining Microsoft Kinect v2
+      3D skeletal tracking, an XGBoost gradient-boosted binary classifier, a Python Flask REST API,
+      and an Angular 21 analytics dashboard.
+    </p>
+    <div class="hero-actions">
+      <button type="button" class="primary-button" (click)="navigatePage.emit('Movement Analysis')">
+        Open Movement Analysis →
+      </button>
+      <button type="button" class="secondary-button" (click)="refreshStatus()">
+        {{ api.checkingHealth() ? 'Checking backend...' : 'Verify Backend Connection' }}
+      </button>
+    </div>
+  </div>
+
+  <div class="status-card">
+    <span class="subtle-label">BACKEND CONNECTION</span>
+    <div class="status-line">
+      <span
+        class="status-dot"
+        [class.offline]="!api.backendOnline()"
+        [class.checking]="api.checkingHealth()"></span>
+      <strong>{{ api.backendOnline() ? 'Connected (Flask + XGBoost)' : 'Disconnected' }}</strong>
+    </div>
+    <div class="status-meta" *ngIf="api.health() as h">
+      <span>Endpoint: {{ api.baseUrl }}</span>
+      <span>Model: {{ h.model }} v{{ h.model_version }} ({{ h.trees }} trees)</span>
+      <span>Required features: {{ h.features_required }}</span>
+      <span>Logged predictions: {{ h.history_count }}</span>
+    </div>
+    <div class="status-meta" *ngIf="!api.health()">
+      <span>Expected API URL: {{ api.baseUrl }}</span>
+      <span>Run backend/app.py to enable live inference.</span>
+    </div>
+  </div>
+</div>
+
+<div class="about-grid">
+  <section class="panel">
+    <div class="panel-heading">
+      <div>
+        <h2>System Pipeline</h2>
+        <p>How raw skeletal coordinates become clinical movement feedback</p>
+      </div>
+      <span class="panel-icon">⌘</span>
+    </div>
+
+    <div class="pipe-step">
+      <span class="step-badge">01</span>
+      <div>
+        <strong>Kinect v2 Skeletal Capture</strong>
+        <p>Records 25 upper- and lower-body 3D joint positions (X, Y, Z) alongside gesture label and frame timestamp.</p>
+      </div>
+    </div>
+    <div class="pipe-step">
+      <span class="step-badge">02</span>
+      <div>
+        <strong>77-Feature Kinematic Vector</strong>
+        <p>Normalizes and aligns gesture_label, timestamp_s, and 75 spatial coordinates matching the training schema.</p>
+      </div>
+    </div>
+    <div class="pipe-step">
+      <span class="step-badge">03</span>
+      <div>
+        <strong>XGBoost Binary Inference</strong>
+        <p>100 boosted decision trees classify movements into Correct (1) or Incorrect (0) with calibrated probability.</p>
+      </div>
+    </div>
+    <div class="pipe-step">
+      <span class="step-badge">04</span>
+      <div>
+        <strong>Persistent Analytics & Feedback</strong>
+        <p>Flask persists prediction logs, computes joint deviation impact, and streams insights to the Angular UI.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-heading">
+      <div>
+        <h2>REST API Endpoints</h2>
+        <p>Connected Flask backend routes</p>
+      </div>
+      <span class="subtle-label">HTTP / JSON</span>
+    </div>
+
+    <div class="endpoint-list">
+      <div class="endpoint-row" *ngFor="let ep of endpoints">
+        <span class="method-tag">{{ ep.method }}</span>
+        <div>
+          <code>{{ ep.path }}</code>
+          <p>{{ ep.purpose }}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<section class="panel tech-panel">
+  <div class="panel-heading">
+    <div>
+      <h2>Technology Stack & Research Scope</h2>
+      <p>Academic prototype disclaimer</p>
+    </div>
+  </div>
+  <div class="tech-pills">
+    <span class="status-pill neutral">Angular 21 Standalone</span>
+    <span class="status-pill neutral">TypeScript</span>
+    <span class="status-pill neutral">Python Flask + CORS</span>
+    <span class="status-pill neutral">XGBoost 3.x</span>
+    <span class="status-pill neutral">Pandas & Joblib</span>
+    <span class="status-pill neutral">104,435 Training Records</span>
+  </div>
+  <p class="research-note">
+    Research & educational prototype for rehabilitation movement classification. Predictions and confidence
+    scores support analytical evaluation and are not a substitute for certified medical or physiotherapy diagnosis.
+  </p>
+</section>

@@ -1,4 +1,3 @@
-
 <div class="app-shell">
   <aside class="sidebar">
     <div class="brand">
@@ -20,13 +19,21 @@
       {{ item }}
     </button>
 
-    <div class="sidebar-bottom">
-      <div class="status-dot"></div>
+    <button type="button" class="sidebar-bottom" (click)="refreshBackendStatus()" title="Click to re-check Flask backend">
+      <div
+        class="status-dot"
+        [class.offline]="!api.backendOnline()"
+        [class.checking]="api.checkingHealth()"></div>
       <div>
         <strong>System status</strong>
-        <span>Frontend prototype</span>
+        <span *ngIf="api.backendOnline(); else offlineLabel">
+          {{ api.health()?.model }} v{{ api.health()?.model_version }} connected
+        </span>
+        <ng-template #offlineLabel>
+          <span>{{ api.checkingHealth() ? 'Checking backend...' : 'Backend offline (click retry)' }}</span>
+        </ng-template>
       </div>
-    </div>
+    </button>
   </aside>
 
   <main class="main-content">
@@ -40,7 +47,12 @@
         <div class="avatar">RA</div>
         <div>
           <strong>Research Workspace</strong>
-          <span>Academic prototype</span>
+          <span *ngIf="api.health() as h; else offlineWorkspace">
+            {{ h.trees }} trees • {{ h.history_count }} logged runs
+          </span>
+          <ng-template #offlineWorkspace>
+            <span>Flask API :5000 disconnected</span>
+          </ng-template>
         </div>
       </div>
     </header>
@@ -48,15 +60,23 @@
     <section *ngIf="selectedPage === 'Dashboard'">
       <div class="welcome-card">
         <div class="welcome-text">
-          <span class="pill"><span class="status-dot"></span> PROJECT OVERVIEW</span>
+          <span class="pill">
+            <span class="status-dot" [class.offline]="!api.backendOnline()"></span>
+            {{ api.backendOnline() ? 'LIVE BACKEND CONNECTED' : 'PROJECT OVERVIEW' }}
+          </span>
           <h2>Movement intelligence,<br>made easier to understand.</h2>
           <p>
-            Explore rehabilitation movement classification, model performance,
-            and dataset insights in one workspace.
+            Explore rehabilitation movement classification, live XGBoost predictions,
+            and Kinect skeletal dataset insights in one workspace.
           </p>
-          <button class="primary-button" (click)="selectPage('Movement Analysis')">
-            Explore movement analysis <span>→</span>
-          </button>
+          <div class="hero-buttons">
+            <button class="primary-button" (click)="selectPage('Movement Analysis')">
+              Explore movement analysis <span>→</span>
+            </button>
+            <button class="secondary-button" (click)="selectPage('Dataset Insights')">
+              Dataset insights
+            </button>
+          </div>
         </div>
 
         <div class="figure-area">
@@ -95,7 +115,7 @@
       <div class="section-heading">
         <div>
           <h2>Model performance</h2>
-          <p>Previously evaluated model metrics</p>
+          <p>Evaluated XGBoost classifier metrics</p>
         </div>
         <span class="subtle-label">TEST RESULTS</span>
       </div>
@@ -135,10 +155,10 @@
           </div>
           <div class="dataset-stats">
             <div><span>Records</span><strong>104,435</strong></div>
-            <div><span>Features / columns</span><strong>84</strong></div>
+            <div><span>Raw columns / Model features</span><strong>84 / 77</strong></div>
           </div>
           <div class="dataset-bar"><span></span></div>
-          <div class="dataset-foot"><span>Rehabilitation dataset</span><span>Dataset summary</span></div>
+          <div class="dataset-foot"><span>Rehabilitation dataset</span><span>25 Kinect v2 3D joints</span></div>
         </article>
 
         <article class="panel workflow-panel">
@@ -148,39 +168,45 @@
           </div>
           <div class="workflow-step">
             <span class="step-number">01</span>
-            <div><strong>Input data</strong><p>Prepare movement features</p></div>
+            <div><strong>Input data</strong><p>Prepare 77 movement & joint features</p></div>
             <span class="step-status">READY</span>
           </div>
           <div class="workflow-step">
             <span class="step-number">02</span>
-            <div><strong>Classification model</strong><p>Process features with the trained model</p></div>
-            <span class="step-status planned">INTEGRATION</span>
+            <div><strong>Classification model</strong><p>Process features with Flask XGBoost API</p></div>
+            <span class="step-status" [class.planned]="!api.backendOnline()">
+              {{ api.backendOnline() ? 'CONNECTED' : 'OFFLINE' }}
+            </span>
           </div>
           <div class="workflow-step">
             <span class="step-number">03</span>
-            <div><strong>Prediction results</strong><p>Present classification output</p></div>
-            <span class="step-status planned">PLANNED</span>
+            <div><strong>Prediction results</strong><p>Confidence scoring, skeleton preview & history</p></div>
+            <span class="step-status" [class.planned]="!api.backendOnline()">
+              {{ api.backendOnline() ? 'ACTIVE' : 'WAITING' }}
+            </span>
           </div>
         </article>
       </div>
 
       <p class="disclaimer">
-        Research prototype only. Displayed metrics are existing evaluation results,
-        not live predictions or clinical advice.
+        Research prototype only. Displayed evaluation metrics reflect offline test performance;
+        use Movement Analysis for live XGBoost predictions. Not intended as clinical advice.
       </p>
     </section>
 
-    <section class="placeholder-page" *ngIf="selectedPage !== 'Dashboard'">
-      <div class="placeholder-icon">✦</div>
-      <h2>{{ selectedPage }}</h2>
-      <p>
-        This section is part of the RehabAI interface. Backend and live prediction
-        integration will be connected in a later step.
-      </p>
-      <button class="primary-button" (click)="selectPage('Dashboard')">
-        ← Back to dashboard
-      </button>
-    </section>
+    <app-movement-analysis *ngIf="selectedPage === 'Movement Analysis'"></app-movement-analysis>
+
+    <app-prediction-history
+      *ngIf="selectedPage === 'Prediction History'"
+      (navigatePage)="selectPage($event)">
+    </app-prediction-history>
+
+    <app-dataset-insights *ngIf="selectedPage === 'Dataset Insights'"></app-dataset-insights>
+
+    <app-about-project
+      *ngIf="selectedPage === 'About Project'"
+      (navigatePage)="selectPage($event)">
+    </app-about-project>
 
     <footer>RehabAI <span>•</span> Predictive Rehabilitation Movement Classification</footer>
   </main>

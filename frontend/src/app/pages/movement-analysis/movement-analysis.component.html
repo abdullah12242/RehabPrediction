@@ -1,0 +1,307 @@
+<div class="analysis-toolbar panel">
+  <div class="toolbar-left">
+    <div>
+      <span class="subtle-label">LIVE XGBOOST INFERENCE</span>
+      <h2>77-Feature Movement Classifier</h2>
+    </div>
+    <div class="mode-switch">
+      <button
+        type="button"
+        class="secondary-button"
+        [class.active]="mode() === 'single'"
+        (click)="mode.set('single')">
+        Single Sample
+      </button>
+      <button
+        type="button"
+        class="secondary-button"
+        [class.active]="mode() === 'batch'"
+        (click)="mode.set('batch')">
+        Batch CSV / JSON
+      </button>
+    </div>
+  </div>
+
+  <div class="preset-bar" *ngIf="mode() === 'single'">
+    <button
+      *ngFor="let preset of presets()"
+      type="button"
+      class="secondary-button"
+      [class.active]="activePresetId() === preset.id"
+      (click)="applyPreset(preset, true)">
+      {{ preset.name }}
+    </button>
+    <button type="button" class="secondary-button" (click)="resetToMedian()">Reset Median</button>
+    <button type="button" class="secondary-button" (click)="perturbValues()">Perturb</button>
+  </div>
+</div>
+
+<div class="alert-banner error" *ngIf="errorMessage()">
+  <span>{{ errorMessage() }}</span>
+  <button type="button" class="secondary-button" (click)="loadSchema()">Retry</button>
+</div>
+
+<div class="panel empty-state" *ngIf="loadingSchema()">
+  Loading 77 Kinect skeletal features and model presets from backend...
+</div>
+
+<div class="analysis-grid" *ngIf="!loadingSchema() && mode() === 'single'">
+  <section class="panel form-panel">
+    <div class="panel-heading">
+      <div>
+        <h2>Joint & Kinematic Inputs</h2>
+        <p>Edit 3D coordinates (meters) and gesture metadata, then run inference</p>
+      </div>
+      <button
+        type="button"
+        class="primary-button"
+        [disabled]="predicting()"
+        (click)="runPrediction(true)">
+        {{ predicting() ? 'Classifying...' : 'Run Prediction' }}
+      </button>
+    </div>
+
+    <div class="controls-row">
+      <div class="control-block">
+        <label for="sample-name">Sample label</label>
+        <input
+          id="sample-name"
+          class="field-input"
+          type="text"
+          [ngModel]="sampleName()"
+          (ngModelChange)="sampleName.set($event)"
+          placeholder="e.g. Patient Session #12" />
+      </div>
+      <div class="control-block">
+        <label for="feature-search">Filter features</label>
+        <input
+          id="feature-search"
+          class="field-input"
+          type="text"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+          placeholder="Search AnkleRight, Head_y, Spine..." />
+      </div>
+    </div>
+
+    <div class="region-tabs" *ngIf="!searchQuery()">
+      <button
+        *ngFor="let tab of filterTabs()"
+        type="button"
+        class="tab-chip"
+        [class.active]="activeRegion() === tab"
+        (click)="activeRegion.set(tab)">
+        {{ tab }}
+      </button>
+    </div>
+
+    <div class="features-grid">
+      <div class="feature-card" *ngFor="let feat of visibleFeatures()">
+        <div class="feature-head">
+          <label [for]="'feat-' + feat.name">{{ feat.name }}</label>
+          <span class="gain-badge" *ngIf="feat.importance_pct > 0">
+            {{ feat.importance_pct }}% gain
+          </span>
+        </div>
+        <input
+          [id]="'feat-' + feat.name"
+          class="field-input"
+          type="number"
+          [step]="feat.name === 'gesture_label' ? 1 : 0.001"
+          [ngModel]="featureValues()[feat.name]"
+          (ngModelChange)="updateFeatureValue(feat.name, $event)" />
+        <div class="feature-hint">
+          <span>{{ feat.region }}</span>
+          <span>Range: {{ feat.range.p10 }} .. {{ feat.range.p90 }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="results-column">
+    <section class="panel result-panel" *ngIf="latestPrediction() as pred">
+      <div class="panel-heading">
+        <div>
+          <span class="subtle-label">CLASSIFICATION OUTPUT</span>
+          <h2>{{ pred.sample_name }}</h2>
+        </div>
+        <span class="status-pill" [class.correct]="pred.prediction === 1" [class.incorrect]="pred.prediction === 0">
+          {{ pred.result }}
+        </span>
+      </div>
+
+      <div class="confidence-hero">
+        <div>
+          <span class="subtle-label">MODEL CONFIDENCE</span>
+          <h3>{{ pred.confidence }}<small>%</small></h3>
+        </div>
+        <div class="meta-chips">
+          <span>Gesture #{{ pred.gesture_label }}</span>
+          <span>t = {{ pred.timestamp_s }}s</span>
+        </div>
+      </div>
+
+      <div class="prob-bars">
+        <div class="prob-row">
+          <span>Correct movement</span>
+          <strong>{{ pred.probability_correct }}%</strong>
+        </div>
+        <div class="metric-track">
+          <span class="bar-correct" [style.width.%]="pred.probability_correct"></span>
+        </div>
+
+        <div class="prob-row">
+          <span>Incorrect movement</span>
+          <strong>{{ pred.probability_incorrect }}%</strong>
+        </div>
+        <div class="metric-track">
+          <span class="bar-incorrect" [style.width.%]="pred.probability_incorrect"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel skeleton-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Live 2D Skeletal Projection</h2>
+          <p>Rendered from current (X, Y) joint coordinates</p>
+        </div>
+        <span class="panel-icon">◎</span>
+      </div>
+
+      <div class="skeleton-stage">
+        <svg viewBox="0 0 240 260" class="live-skeleton" aria-label="Live projected skeleton posture">
+          <g stroke="#243a4f" stroke-width="1" stroke-dasharray="3 3">
+            <line x1="20" y1="130" x2="220" y2="130" />
+            <line x1="120" y1="20" x2="120" y2="245" />
+          </g>
+          <g stroke="#66e0ce" stroke-width="3.2" stroke-linecap="round">
+            <line
+              *ngFor="let seg of skeletonGeometry().segments"
+              [attr.x1]="seg.x1"
+              [attr.y1]="seg.y1"
+              [attr.x2]="seg.x2"
+              [attr.y2]="seg.y2" />
+          </g>
+          <g>
+            <circle
+              *ngFor="let pt of skeletonGeometry().points"
+              [attr.cx]="pt.cx"
+              [attr.cy]="pt.cy"
+              [attr.r]="pt.name === 'Head' ? 9 : pt.major ? 4.2 : 2.5"
+              [attr.fill]="pt.name === 'Head' ? '#173b4b' : '#e2fff8'"
+              stroke="#66e0ce"
+              stroke-width="1.8">
+              <title>{{ pt.name }}</title>
+            </circle>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <section class="panel" *ngIf="latestPrediction() as pred">
+      <div class="panel-heading">
+        <div>
+          <h2>Top Influential Features</h2>
+          <p>High-gain features with largest deviation from training median</p>
+        </div>
+      </div>
+      <div class="contrib-list">
+        <div class="contrib-row" *ngFor="let item of pred.top_features">
+          <div>
+            <strong>{{ item.name }}</strong>
+            <span>{{ item.region }} • {{ item.importance_pct }}% gain</span>
+          </div>
+          <div class="contrib-val">
+            <strong>{{ item.value }}</strong>
+            <span>Δ {{ formatDeviation(item.deviation) }}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<section class="panel batch-panel" *ngIf="!loadingSchema() && mode() === 'batch'">
+  <div class="panel-heading">
+    <div>
+      <h2>Batch Movement Classification</h2>
+      <p>Upload a CSV file or paste CSV / JSON rows with all 77 required features</p>
+    </div>
+    <div class="batch-actions">
+      <button type="button" class="secondary-button" (click)="loadSampleCsv()">
+        Load 3-Preset Sample CSV
+      </button>
+      <label class="secondary-button upload-label">
+        Upload CSV
+        <input type="file" accept=".csv,.json,.txt" (change)="onCsvFileSelected($event)" hidden />
+      </label>
+      <button
+        type="button"
+        class="primary-button"
+        [disabled]="batchRunning()"
+        (click)="runBatch()">
+        {{ batchRunning() ? 'Processing...' : 'Run Batch Prediction' }}
+      </button>
+    </div>
+  </div>
+
+  <textarea
+    class="field-textarea batch-input"
+    rows="8"
+    [ngModel]="batchText()"
+    (ngModelChange)="batchText.set($event)"
+    placeholder="Paste CSV with header row (gesture_label,timestamp_s,SpineBase_x,...) or JSON array of feature objects..."></textarea>
+
+  <div *ngIf="batchResult() as br" class="batch-results">
+    <div class="metrics-grid">
+      <article class="metric-card">
+        <div class="metric-top"><span>Total evaluated</span><span class="metric-icon">▤</span></div>
+        <h3>{{ br.summary.total }}</h3>
+        <p>Samples processed</p>
+      </article>
+      <article class="metric-card">
+        <div class="metric-top"><span>Correct movements</span><span class="metric-icon">✓</span></div>
+        <h3>{{ br.summary.correct_count }}</h3>
+        <p>Predicted class 1</p>
+      </article>
+      <article class="metric-card">
+        <div class="metric-top"><span>Incorrect movements</span><span class="metric-icon">!</span></div>
+        <h3>{{ br.summary.incorrect_count }}</h3>
+        <p>Predicted class 0</p>
+      </article>
+      <article class="metric-card">
+        <div class="metric-top"><span>Avg confidence</span><span class="metric-icon">◎</span></div>
+        <h3>{{ br.summary.avg_confidence }}<small>%</small></h3>
+        <p>Mean probability score</p>
+      </article>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Sample</th>
+            <th>Gesture</th>
+            <th>Result</th>
+            <th>Confidence</th>
+            <th>Correct Prob</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of br.results">
+            <td><strong>{{ row.sample_name }}</strong></td>
+            <td>#{{ row.gesture_label }}</td>
+            <td>
+              <span class="status-pill" [class.correct]="row.prediction === 1" [class.incorrect]="row.prediction === 0">
+                {{ row.result }}
+              </span>
+            </td>
+            <td>{{ row.confidence }}%</td>
+            <td>{{ row.probability_correct }}%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>

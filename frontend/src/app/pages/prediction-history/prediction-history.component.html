@@ -1,0 +1,173 @@
+<div class="metrics-grid">
+  <article class="metric-card">
+    <div class="metric-top"><span>Total predictions</span><span class="metric-icon">▤</span></div>
+    <h3>{{ stats().total }}</h3>
+    <div class="metric-track"><span style="width:100%"></span></div>
+    <p>Logged backend inferences</p>
+  </article>
+  <article class="metric-card">
+    <div class="metric-top"><span>Correct movements</span><span class="metric-icon">✓</span></div>
+    <h3>{{ stats().correct_count }}</h3>
+    <div class="metric-track">
+      <span [style.width.%]="stats().total ? (stats().correct_count / stats().total) * 100 : 0"></span>
+    </div>
+    <p>Class 1 classifications</p>
+  </article>
+  <article class="metric-card">
+    <div class="metric-top"><span>Incorrect movements</span><span class="metric-icon">!</span></div>
+    <h3>{{ stats().incorrect_count }}</h3>
+    <div class="metric-track">
+      <span [style.width.%]="stats().total ? (stats().incorrect_count / stats().total) * 100 : 0"></span>
+    </div>
+    <p>Class 0 classifications</p>
+  </article>
+  <article class="metric-card">
+    <div class="metric-top"><span>Average confidence</span><span class="metric-icon">◎</span></div>
+    <h3>{{ stats().avg_confidence }}<small>%</small></h3>
+    <div class="metric-track"><span [style.width.%]="stats().avg_confidence"></span></div>
+    <p>Mean prediction certainty</p>
+  </article>
+</div>
+
+<div class="alert-banner error" *ngIf="errorMessage()">
+  <span>{{ errorMessage() }}</span>
+  <button type="button" class="secondary-button" (click)="loadHistory()">Retry</button>
+</div>
+
+<section class="panel controls-panel">
+  <div class="filter-group">
+    <button
+      type="button"
+      class="secondary-button"
+      [class.active]="resultFilter() === 'all'"
+      (click)="setFilter('all')">
+      All
+    </button>
+    <button
+      type="button"
+      class="secondary-button"
+      [class.active]="resultFilter() === '1'"
+      (click)="setFilter('1')">
+      Correct Only
+    </button>
+    <button
+      type="button"
+      class="secondary-button"
+      [class.active]="resultFilter() === '0'"
+      (click)="setFilter('0')">
+      Incorrect Only
+    </button>
+  </div>
+
+  <div class="search-actions">
+    <input
+      class="field-input search-box"
+      type="text"
+      [ngModel]="searchQuery()"
+      (ngModelChange)="searchQuery.set($event); loadHistory()"
+      placeholder="Search sample name or gesture..." />
+    <button type="button" class="secondary-button" [disabled]="runningDemo()" (click)="runPresetDemoBatch()">
+      {{ runningDemo() ? 'Running...' : 'Run Sample Presets' }}
+    </button>
+    <button type="button" class="secondary-button" (click)="loadHistory()">Refresh</button>
+    <button type="button" class="danger-button" *ngIf="stats().total > 0" (click)="clearAll()">Clear All</button>
+  </div>
+</section>
+
+<div class="history-layout">
+  <section class="panel table-panel">
+    <div class="panel-heading">
+      <div>
+        <h2>Saved Prediction Log</h2>
+        <p>Click any entry to inspect feature deviations or reopen in Movement Analysis</p>
+      </div>
+      <span class="subtle-label">{{ items().length }} SHOWN</span>
+    </div>
+
+    <div class="empty-state" *ngIf="loading()">Loading prediction history...</div>
+
+    <div class="empty-state" *ngIf="!loading() && items().length === 0">
+      No predictions recorded yet. Run an inference in Movement Analysis or click "Run Sample Presets" above.
+    </div>
+
+    <div class="table-wrap" *ngIf="!loading() && items().length > 0">
+      <table class="history-table">
+        <thead>
+          <tr>
+            <th>Sample</th>
+            <th>Gesture</th>
+            <th>Outcome</th>
+            <th>Confidence</th>
+            <th>Timestamp</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            *ngFor="let item of items()"
+            [class.selected]="selectedItem()?.id === item.id"
+            (click)="selectedItem.set(item)">
+            <td><strong>{{ item.sample_name }}</strong></td>
+            <td>#{{ item.gesture_label }}</td>
+            <td>
+              <span class="status-pill" [class.correct]="item.prediction === 1" [class.incorrect]="item.prediction === 0">
+                {{ item.result }}
+              </span>
+            </td>
+            <td>{{ item.confidence }}%</td>
+            <td class="time-cell">{{ formatDate(item.created_at) }}</td>
+            <td>
+              <button type="button" class="danger-button compact" (click)="deleteEntry(item.id, $event)">✕</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <aside class="panel detail-panel" *ngIf="selectedItem() as sel">
+    <div class="panel-heading">
+      <div>
+        <span class="subtle-label">INSPECT RECORD</span>
+        <h2>{{ sel.sample_name }}</h2>
+      </div>
+      <button
+        *ngIf="sel.features"
+        type="button"
+        class="primary-button"
+        (click)="reopenInAnalysis(sel)">
+        Open in Analysis
+      </button>
+    </div>
+
+    <div class="detail-badges">
+      <span class="status-pill" [class.correct]="sel.prediction === 1" [class.incorrect]="sel.prediction === 0">
+        {{ sel.result }}
+      </span>
+      <span class="status-pill neutral">Confidence: {{ sel.confidence }}%</span>
+      <span class="status-pill neutral">Gesture #{{ sel.gesture_label }}</span>
+    </div>
+
+    <h4 class="sub-title">Anatomical Region Deviations</h4>
+    <div class="region-list">
+      <div class="region-row" *ngFor="let reg of sel.region_scores">
+        <span>{{ reg.region }}</span>
+        <strong>{{ reg.avg_deviation }} σ</strong>
+      </div>
+    </div>
+
+    <h4 class="sub-title">Top Contributing Features</h4>
+    <div class="feature-list">
+      <div class="feature-item" *ngFor="let f of sel.top_features">
+        <div>
+          <strong>{{ f.name }}</strong>
+          <span>{{ f.importance_pct }}% gain</span>
+        </div>
+        <div class="right">
+          <strong>{{ f.value }}</strong>
+          <span>median {{ f.median }}</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>

@@ -1,0 +1,274 @@
+.analysis-toolbar {
+  margin-bottom: 16px;
+}
+
+.toolbar-left {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.toolbar-left h2 {
+  margin: 4px 0 0;
+  font-size: 17px;
+}
+
+.mode-switch,
+.preset-bar,
+.batch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.preset-bar {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #223146;
+}
+
+.analysis-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 0.95fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.controls-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.control-block label {
+  display: block;
+  margin-bottom: 6px;
+  color: #93a4b8;
+  font-size: 11px;
+}
+
+.region-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+
+.tab-chip {
+  padding: 6px 11px;
+  border: 1px solid #26364b;
+  border-radius: 20px;
+  background: #142235;
+  color: #9bb0c6;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.tab-chip.active {
+  border-color: #69e1ce;
+  background: #18323c;
+  color: #8cf2df;
+}
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  max-height: 680px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.feature-card {
+  padding: 11px;
+  border: 1px solid #233349;
+  border-radius: 10px;
+  background: #132033;
+}
+
+.feature-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 7px;
+}
+
+.feature-head label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #dbe8f5;
+  word-break: break-all;
+}
+
+.gain-badge {
+  padding: 2px 7px;
+  border-radius: 10px;
+  background: #1a373b;
+  color: #74e3d0;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.feature-hint {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 6px;
+  color: #7d8fa4;
+  font-size: 9px;
+}
+
+.results-column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.confidence-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 14px;
+}
+
+.confidence-hero h3 {
+  margin: 4px 0 0;
+  font-size: 32px;
+}
+
+.confidence-hero h3 small {
+  color: #7ce2d0;
+  font-size: 16px;
+}
+
+.meta-chips {
+  display: flex;
+  gap: 8px;
+}
+
+.meta-chips span {
+  padding: 5px 9px;
+  border: 1px solid #26394e;
+  border-radius: 8px;
+  background: #142235;
+  color: #9db0c5;
+  font-size: 10px;
+}
+
+.prob-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.prob-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #a6b7ca;
+}
+
+.bar-correct {
+  background: #65dfad !important;
+}
+
+.bar-incorrect {
+  background: #f07178 !important;
+}
+
+.skeleton-stage {
+  display: grid;
+  place-items: center;
+  padding: 10px;
+  border: 1px solid #22344a;
+  border-radius: 12px;
+  background: radial-gradient(circle at center, #142b38 0%, #0d1726 75%);
+}
+
+.live-skeleton {
+  width: 100%;
+  max-width: 240px;
+  height: 240px;
+}
+
+.contrib-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.contrib-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid #223044;
+  font-size: 11px;
+}
+
+.contrib-row strong,
+.contrib-row span {
+  display: block;
+}
+
+.contrib-row span {
+  margin-top: 3px;
+  color: #8292a7;
+  font-size: 10px;
+}
+
+.contrib-val {
+  text-align: right;
+}
+
+.batch-input {
+  font-family: Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.batch-results {
+  margin-top: 18px;
+}
+
+.table-wrap {
+  margin-top: 16px;
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.data-table th,
+.data-table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid #213044;
+  text-align: left;
+}
+
+.data-table th {
+  color: #8596ab;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+@media (max-width: 1100px) {
+  .analysis-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .controls-row,
+  .features-grid {
+    grid-template-columns: 1fr;
+  }
+}
