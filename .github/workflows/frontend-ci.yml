@@ -1,0 +1,52 @@
+name: Frontend CI (Angular Lint, Test & Build)
+
+on:
+  push:
+    branches: [main, develop, "feature/**"]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/frontend-ci.yml"
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/frontend-ci.yml"
+  workflow_dispatch:
+
+jobs:
+  angular-frontend-ci:
+    name: Node.js Lint, Unit Tests & Production Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: TypeScript & Angular static check
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Run Angular unit tests
+        working-directory: frontend
+        run: npx ng test --watch=false
+
+      - name: Build production bundle
+        working-directory: frontend
+        run: npx ng build --configuration production
+
+      - name: Archive frontend production bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: angular-frontend-dist
+          path: frontend/dist/frontend/browser

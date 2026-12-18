@@ -19,7 +19,7 @@
       {{ item }}
     </button>
 
-    <button type="button" class="sidebar-bottom" (click)="refreshBackendStatus()" title="Click to re-check Flask backend">
+    <button type="button" class="sidebar-bottom" (click)="refreshBackendStatus()" title="Click to re-check backend">
       <div
         class="status-dot"
         [class.offline]="!api.backendOnline()"
@@ -27,7 +27,7 @@
       <div>
         <strong>System status</strong>
         <span *ngIf="api.backendOnline(); else offlineLabel">
-          {{ api.health()?.model }} v{{ api.health()?.model_version }} connected
+          {{ api.health()?.orchestrator ? 'PHP + ' : '' }}{{ api.health()?.model }} v{{ api.health()?.model_version }}
         </span>
         <ng-template #offlineLabel>
           <span>{{ api.checkingHealth() ? 'Checking backend...' : 'Backend offline (click retry)' }}</span>
@@ -43,19 +43,67 @@
         <h1>{{ selectedPage }}</h1>
         <p>Predictive Rehabilitation Movement Classification</p>
       </div>
-      <div class="profile">
-        <div class="avatar">RA</div>
+      <div class="profile" *ngIf="api.currentUser() as user; else guestProfile">
+        <div class="avatar">{{ user.name.slice(0, 2).toUpperCase() }}</div>
         <div>
-          <strong>Research Workspace</strong>
-          <span *ngIf="api.health() as h; else offlineWorkspace">
-            {{ h.trees }} trees • {{ h.history_count }} logged runs
-          </span>
-          <ng-template #offlineWorkspace>
-            <span>Flask API :5000 disconnected</span>
-          </ng-template>
+          <strong>{{ user.name }}</strong>
+          <span>{{ user.email }} • <button type="button" class="inline-link" (click)="api.logout()">Logout</button></span>
         </div>
       </div>
+      <ng-template #guestProfile>
+        <div class="profile">
+          <div class="avatar">RA</div>
+          <div>
+            <strong>Research Workspace</strong>
+            <span>
+              <button type="button" class="inline-link" (click)="openAuth('login')">Sign in</button> •
+              <button type="button" class="inline-link" (click)="openAuth('register')">Register</button>
+            </span>
+          </div>
+        </div>
+      </ng-template>
     </header>
+
+    <div class="modal-backdrop" *ngIf="showAuthModal()" (click)="showAuthModal.set(false)">
+      <div class="panel auth-modal" (click)="$event.stopPropagation()">
+        <div class="panel-heading">
+          <div>
+            <span class="subtle-label">CLINICIAN SESSION</span>
+            <h2>{{ authMode() === 'login' ? 'Sign In' : 'Create Account' }}</h2>
+          </div>
+          <button type="button" class="secondary-button" (click)="showAuthModal.set(false)">✕</button>
+        </div>
+
+        <div class="alert-banner error" *ngIf="authError()">{{ authError() }}</div>
+
+        <div class="auth-fields">
+          <label *ngIf="authMode() === 'register'">
+            <span>Full name</span>
+            <input class="field-input" type="text" [ngModel]="authName()" (ngModelChange)="authName.set($event)" placeholder="Dr. Ayesha Khan" />
+          </label>
+          <label>
+            <span>Email</span>
+            <input class="field-input" type="email" [ngModel]="authEmail()" (ngModelChange)="authEmail.set($event)" placeholder="clinician@rehab.ai" />
+          </label>
+          <label>
+            <span>Password</span>
+            <input class="field-input" type="password" [ngModel]="authPassword()" (ngModelChange)="authPassword.set($event)" placeholder="Minimum 6 characters" />
+          </label>
+        </div>
+
+        <div class="auth-actions">
+          <button type="button" class="primary-button" [disabled]="authBusy()" (click)="submitAuth()">
+            {{ authBusy() ? 'Please wait...' : (authMode() === 'login' ? 'Sign In' : 'Register') }}
+          </button>
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="authMode.set(authMode() === 'login' ? 'register' : 'login'); authError.set('')">
+            {{ authMode() === 'login' ? 'Need an account? Register' : 'Already have an account? Sign in' }}
+          </button>
+        </div>
+      </div>
+    </div>
 
     <section *ngIf="selectedPage === 'Dashboard'">
       <div class="welcome-card">
@@ -74,7 +122,7 @@
               Explore movement analysis <span>→</span>
             </button>
             <button class="secondary-button" (click)="selectPage('Dataset Insights')">
-              Dataset insights
+              Dataset &amp; catalog
             </button>
           </div>
         </div>
@@ -168,19 +216,19 @@
           </div>
           <div class="workflow-step">
             <span class="step-number">01</span>
-            <div><strong>Input data</strong><p>Prepare 77 movement & joint features</p></div>
+            <div><strong>Input data</strong><p>Prepare 77 movement &amp; joint features</p></div>
             <span class="step-status">READY</span>
           </div>
           <div class="workflow-step">
             <span class="step-number">02</span>
-            <div><strong>Classification model</strong><p>Process features with Flask XGBoost API</p></div>
+            <div><strong>PHP + ML Orchestration</strong><p>PHP API validates &amp; forwards to XGBoost service</p></div>
             <span class="step-status" [class.planned]="!api.backendOnline()">
               {{ api.backendOnline() ? 'CONNECTED' : 'OFFLINE' }}
             </span>
           </div>
           <div class="workflow-step">
             <span class="step-number">03</span>
-            <div><strong>Prediction results</strong><p>Confidence scoring, skeleton preview & history</p></div>
+            <div><strong>Prediction results</strong><p>Confidence scoring, skeleton preview &amp; SQLite history</p></div>
             <span class="step-status" [class.planned]="!api.backendOnline()">
               {{ api.backendOnline() ? 'ACTIVE' : 'WAITING' }}
             </span>

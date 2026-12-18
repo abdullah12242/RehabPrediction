@@ -1,0 +1,88 @@
+name: Backend CI (PHP & ML Microservice)
+
+on:
+  push:
+    branches: [main, develop, "feature/**"]
+    paths:
+      - "backend-php/**"
+      - "backend/**"
+      - ".github/workflows/backend-ci.yml"
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - "backend-php/**"
+      - "backend/**"
+      - ".github/workflows/backend-ci.yml"
+  workflow_dispatch:
+
+jobs:
+  php-backend-ci:
+    name: PHP Composer, Lint, PHPStan & PHPUnit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: curl, json, pdo, pdo_sqlite
+          coverage: none
+
+      - name: Install Composer dependencies
+        working-directory: backend-php
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: PHP syntax validation (php -l)
+        working-directory: backend-php
+        run: composer run lint
+
+      - name: Static analysis (PHPStan)
+        working-directory: backend-php
+        run: composer run stan
+
+      - name: Execute PHPUnit test suite
+        working-directory: backend-php
+        run: composer run test
+
+      - name: Archive PHP backend artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: php-backend-build
+          path: |
+            backend-php/src
+            backend-php/public
+            backend-php/composer.json
+
+  ml-service-ci:
+    name: Python ML Microservice Unit Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies
+        run: python -m pip install -r backend/requirements.txt
+
+      - name: Validate dataset preprocessing script
+        run: python dataset/preprocess.py
+
+      - name: Run ML API unit tests
+        run: python -m unittest discover -s backend/tests -v
+
+      - name: Archive ML model & test logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: ml-service-artifact
+          path: |
+            backend/app.py
+            backend/models/model_bundle.joblib
+            backend/data/presets.json

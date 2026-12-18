@@ -1,0 +1,6 @@
+vendor/
+storage/*.sqlite
+storage/*.db
+.phpunit.cache/
+.git/
+*.log

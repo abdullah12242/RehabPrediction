@@ -1,4 +1,11 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.env
 backend/data/history.json
+backend-php/vendor/
+backend-php/storage/*.sqlite
+backend-php/storage/*.db
+backend-php/.phpunit.cache/
+*.pem
+*.ppk

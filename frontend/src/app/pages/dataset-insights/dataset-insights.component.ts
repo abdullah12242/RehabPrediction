@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { InsightsResponse } from '../../models/rehab.models';
+import { GestureProtocol, InsightsResponse } from '../../models/rehab.models';
 import { RehabApiService } from '../../services/rehab-api.service';
 
 @Component({
@@ -16,6 +16,8 @@ export class DatasetInsightsComponent implements OnInit {
   readonly loading = signal<boolean>(true);
   readonly errorMessage = signal<string>('');
   readonly insights = signal<InsightsResponse | null>(null);
+  readonly catalog = signal<GestureProtocol[]>([]);
+  readonly selectedGesture = signal<GestureProtocol | null>(null);
 
   readonly maxFeaturePct = computed(() => {
     const top = this.insights()?.top_features?.[0]?.importance_pct ?? 1;
@@ -42,7 +44,29 @@ export class DatasetInsightsComponent implements OnInit {
       },
       error: () => {
         this.loading.set(false);
-        this.errorMessage.set('Could not fetch dataset & model insights from Flask backend.');
+        this.errorMessage.set('Could not fetch dataset & model insights from backend.');
+      },
+    });
+
+    this.api.getCatalog().subscribe({
+      next: (res) => {
+        this.catalog.set(res.items);
+        if (res.items.length > 0 && !this.selectedGesture()) {
+          this.inspectGesture(res.items[0].id);
+        }
+      },
+      error: () => {
+        this.catalog.set([]);
+      },
+    });
+  }
+
+  inspectGesture(id: number): void {
+    this.api.getCatalogDetail(id).subscribe({
+      next: (detail) => this.selectedGesture.set(detail),
+      error: () => {
+        const fallback = this.catalog().find((item) => item.id === id) ?? null;
+        this.selectedGesture.set(fallback);
       },
     });
   }

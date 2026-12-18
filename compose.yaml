@@ -1,0 +1,78 @@
+services:
+  ml-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: rehabai/ml-service:${IMAGE_TAG:-v1.0.0}
+    container_name: rehabai-ml-service
+    restart: unless-stopped
+    environment:
+      PORT: 5000
+      MODEL_PATH: ${MODEL_PATH:-/app/models/model_bundle.joblib}
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      FLASK_DEBUG: ${FLASK_DEBUG:-false}
+    ports:
+      - "${ML_PORT:-5000}:5000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - rehabai-net
+
+  backend-php:
+    build:
+      context: ./backend-php
+      dockerfile: Dockerfile
+    image: rehabai/backend-php:${IMAGE_TAG:-v1.0.0}
+    container_name: rehabai-backend-php
+    restart: unless-stopped
+    depends_on:
+      ml-service:
+        condition: service_healthy
+    environment:
+      ML_SERVICE_URL: ${ML_SERVICE_URL:-http://ml-service:5000}
+      PHP_DB_PATH: ${PHP_DB_PATH:-/var/www/html/storage/rehab.sqlite}
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+    ports:
+      - "${PHP_PORT:-8000}:8000"
+    volumes:
+      - php_storage:/var/www/html/storage
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - rehabai-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: rehabai/frontend:${IMAGE_TAG:-v1.0.0}
+    container_name: rehabai-frontend
+    restart: unless-stopped
+    depends_on:
+      backend-php:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-80}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:80/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - rehabai-net
+
+networks:
+  rehabai-net:
+    driver: bridge
+
+volumes:
+  php_storage:

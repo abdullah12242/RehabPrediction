@@ -1,6 +1,7 @@
 import csv
 import io
 import json
+import os
 import threading
 import uuid
 from datetime import datetime, timezone
@@ -12,11 +13,11 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 app = Flask(__name__)
-CORS(app)
+CORS(app, origins=os.environ.get("CORS_ORIGIN", "*"))
 
 BASE_DIR = Path(__file__).resolve().parent
-MODEL_PATH = BASE_DIR / "models" / "model_bundle.joblib"
-DATA_DIR = BASE_DIR / "data"
+MODEL_PATH = Path(os.environ.get("MODEL_PATH", str(BASE_DIR / "models" / "model_bundle.joblib")))
+DATA_DIR = Path(os.environ.get("DATA_DIR", str(BASE_DIR / "data")))
 PRESETS_PATH = DATA_DIR / "presets.json"
 HISTORY_PATH = DATA_DIR / "history.json"
 MAX_HISTORY_ITEMS = 250
@@ -478,4 +479,6 @@ def get_insights():
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=True)
+    port = int(os.environ.get("PORT", "5000"))
+    debug = os.environ.get("FLASK_DEBUG", "false").lower() in {"1", "true", "yes"}
+    app.run(host="0.0.0.0", port=port, debug=debug)

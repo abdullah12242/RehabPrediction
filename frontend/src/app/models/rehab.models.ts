@@ -1,12 +1,44 @@
 export interface HealthResponse {
   status: string;
   backend_ready: boolean;
+  php_version?: string;
+  orchestrator?: string;
+  ml_service_connected?: boolean;
   model: string;
   model_version: string;
   task: string;
   features_required: number;
   trees: number;
   history_count: number;
+  catalog_count?: number;
+}
+
+export interface AuthUser {
+  id: number;
+  name: string;
+  email: string;
+  role: string;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: AuthUser;
+}
+
+export interface GestureProtocol {
+  id: number;
+  code: string;
+  name: string;
+  body_focus: string;
+  clinical_goal: string;
+  key_joints: string;
+  recommended_reps: number;
+  logged_predictions?: number;
+}
+
+export interface CatalogResponse {
+  total: number;
+  items: GestureProtocol[];
 }
 
 export interface FeatureRange {
@@ -76,6 +108,8 @@ export interface PredictionResult {
   top_features: TopFeatureImpact[];
   region_scores: RegionScore[];
   features?: Record<string, number>;
+  orchestrated_by?: string;
+  submitted_by?: string;
 }
 
 export interface BatchSummary {
@@ -88,6 +122,7 @@ export interface BatchSummary {
 export interface BatchPredictionResponse {
   summary: BatchSummary;
   results: PredictionResult[];
+  orchestrated_by?: string;
 }
 
 export interface HistoryResponse {
