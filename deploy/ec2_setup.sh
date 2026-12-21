@@ -5,7 +5,17 @@ REPO_URL="${REPO_URL:-https://github.com/abdullah12242/RehabPrediction.git}"
 BRANCH="${BRANCH:-main}"
 APP_DIR="${APP_DIR:-$HOME/RehabPrediction}"
 
-echo "=== [1/4] Installing Docker Engine & Docker Compose plugin ==="
+echo "=== [1/4] Checking memory & installing Docker Engine + Compose plugin ==="
+TOTAL_MEM_MB=$(awk '/MemTotal/ {printf "%d", $2/1024}' /proc/meminfo 2>/dev/null || echo 2048)
+if [ "$TOTAL_MEM_MB" -lt 1800 ] && [ ! -f /swapfile ]; then
+  echo "Detected ${TOTAL_MEM_MB} MB RAM; creating 2G swapfile for Docker builds..."
+  sudo fallocate -l 2G /swapfile || sudo dd if=/dev/zero of=/swapfile bs=1M count=2048
+  sudo chmod 600 /swapfile
+  sudo mkswap /swapfile
+  sudo swapon /swapfile
+  echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab >/dev/null
+fi
+
 if ! command -v docker >/dev/null 2>&1; then
   if [ -f /etc/os-release ] && grep -qiE "ubuntu|debian" /etc/os-release; then
     sudo apt-get update -y
