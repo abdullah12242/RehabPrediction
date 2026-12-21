@@ -28,7 +28,7 @@ Or run directly inside the EC2 SSH session:
 
 ```bash
 ssh -i rehabai-ec2.pem ubuntu@<EC2_PUBLIC_IP>
-curl -fsSL https://raw.githubusercontent.com/abdullahj197/RehabPrediction/main/deploy/ec2_setup.sh | bash
+curl -fsSL https://raw.githubusercontent.com/abdullah12242/RehabPrediction/main/deploy/ec2_setup.sh | bash
 ```
 
 ## 4. Public Internet Verification Checklist

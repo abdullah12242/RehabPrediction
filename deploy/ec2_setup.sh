@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_URL="${REPO_URL:-https://github.com/abdullahj197/RehabPrediction.git}"
+REPO_URL="${REPO_URL:-https://github.com/abdullah12242/RehabPrediction.git}"
 BRANCH="${BRANCH:-main}"
 APP_DIR="${APP_DIR:-$HOME/RehabPrediction}"
 
